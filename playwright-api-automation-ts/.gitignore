@@ -1,0 +1,9 @@
+# Node / Playwright artifacts
+node_modules/
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+
+# Local secrets / config
+.env

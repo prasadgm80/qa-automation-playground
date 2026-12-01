@@ -1,0 +1,25 @@
+{
+  "name": "playwright-api-automation-ts",
+  "version": "1.0.0",
+  "description": "API automation for the EventHub API using Playwright Test + TypeScript.",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:serial": "playwright test --workers=1",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "playwright",
+    "api",
+    "typescript",
+    "automation"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^22.10.2",
+    "dotenv": "^16.4.7",
+    "typescript": "^5.7.2"
+  }
+}

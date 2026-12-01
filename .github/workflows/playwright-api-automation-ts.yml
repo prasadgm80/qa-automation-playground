@@ -1,0 +1,137 @@
+name: Playwright API Automation (TS)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'playwright-api-automation-ts/**'
+      - '.github/workflows/playwright-api-automation-ts.yml'
+  pull_request:
+    paths:
+      - 'playwright-api-automation-ts/**'
+      - '.github/workflows/playwright-api-automation-ts.yml'
+  workflow_dispatch:
+
+# Least-privilege token: read code, write check runs, annotate PRs with test results.
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+# Cancel older runs for the same branch/PR when a new commit is pushed.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: playwright-api-automation-ts
+
+jobs:
+  test:
+    name: API Tests (shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Split the suite across shards so large suites (400+ tests) run fast.
+        shard: [1, 2]
+    env:
+      API_USERNAME: ${{ secrets.API_USERNAME }}
+      API_PASSWORD: ${{ secrets.API_PASSWORD }}
+      SHARD_TOTAL: 2
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: playwright-api-automation-ts/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Reports only whether the secrets reached this run, never their values.
+      - name: Check API credentials
+        run: |
+          if [ -n "$API_USERNAME" ] && [ -n "$API_PASSWORD" ]; then
+            echo "Credentials detected: tests will run."
+          else
+            echo "::warning::API_USERNAME/API_PASSWORD are empty in this run. Add them as Actions *repository* secrets to enable the API tests."
+          fi
+
+      - name: Run API tests (shard)
+        if: ${{ env.API_USERNAME != '' && env.API_PASSWORD != '' }}
+        run: npx playwright test --shard=${{ matrix.shard }}/${{ env.SHARD_TOTAL }}
+
+      - name: Skip API tests when credentials are not configured
+        if: ${{ env.API_USERNAME == '' || env.API_PASSWORD == '' }}
+        run: echo "Set API_USERNAME and API_PASSWORD repository secrets to enable the API tests."
+
+      - name: Publish test results
+        if: ${{ always() && env.API_USERNAME != '' && env.API_PASSWORD != '' }}
+        uses: mikepenz/action-junit-report@v5
+        with:
+          report_paths: playwright-api-automation-ts/test-results/junit.xml
+          check_name: API Test Results (shard ${{ matrix.shard }})
+          fail_on_failure: false
+
+      - name: Upload blob report
+        if: ${{ always() && env.API_USERNAME != '' && env.API_PASSWORD != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: playwright-api-automation-ts/blob-report
+          if-no-files-found: ignore
+          retention-days: 7
+
+  merge-report:
+    name: Merge HTML report
+    needs: [test]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      API_USERNAME: ${{ secrets.API_USERNAME }}
+      API_PASSWORD: ${{ secrets.API_PASSWORD }}
+    steps:
+      - name: Check out repository
+        if: ${{ env.API_USERNAME != '' && env.API_PASSWORD != '' }}
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        if: ${{ env.API_USERNAME != '' && env.API_PASSWORD != '' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: playwright-api-automation-ts/package-lock.json
+
+      - name: Install dependencies
+        if: ${{ env.API_USERNAME != '' && env.API_PASSWORD != '' }}
+        run: npm ci
+
+      - name: Download blob reports
+        if: ${{ env.API_USERNAME != '' && env.API_PASSWORD != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          path: playwright-api-automation-ts/all-blob-reports
+          pattern: blob-report-*
+          merge-multiple: true
+
+      - name: Merge blobs into a single HTML report
+        if: ${{ env.API_USERNAME != '' && env.API_PASSWORD != '' }}
+        run: npx playwright merge-reports --reporter html ./all-blob-reports
+
+      - name: Upload HTML report
+        if: ${{ env.API_USERNAME != '' && env.API_PASSWORD != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-html-report
+          path: playwright-api-automation-ts/playwright-report
+          if-no-files-found: warn
+          retention-days: 14
