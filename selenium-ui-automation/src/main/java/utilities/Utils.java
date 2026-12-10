@@ -150,6 +150,16 @@ public class Utils {
                 wait.until(ExpectedConditions.textToBePresentInElementLocated(locator, text)));
     }
 
+    /** Returns {@code true} if the current URL contains {@code fragment} within the wait timeout. */
+    public boolean waitForUrlContains(String fragment) {
+        try {
+            return wait.until(ExpectedConditions.urlContains(fragment));
+        } catch (RuntimeException e) {
+            log.debug("URL did not contain '{}': {}", fragment, driver.getCurrentUrl());
+            return false;
+        }
+    }
+
     // ---------------------------------------------------------------------
     // Dropdowns
     // ---------------------------------------------------------------------
