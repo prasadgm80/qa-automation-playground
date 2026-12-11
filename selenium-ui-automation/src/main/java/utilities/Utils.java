@@ -94,6 +94,12 @@ public class Utils {
                 wait.until(ExpectedConditions.visibilityOfElementLocated(locator)).getText());
     }
 
+    /** Returns the visible text of the element. */
+    public String getText(WebElement locator) {
+        return retry("getText from " + locator, () ->
+                wait.until(ExpectedConditions.visibilityOf(locator)).getText());
+    }
+
     /** Returns the value of the given attribute on the element. */
     public String getAttribute(By locator, String attribute) {
         return retry("getAttribute '" + attribute + "' from " + locator, () ->
@@ -132,6 +138,12 @@ public class Utils {
                 wait.until(ExpectedConditions.visibilityOfElementLocated(locator)));
     }
 
+    /** Waits until the element is visible and returns it. */
+    public WebElement waitForVisible(List<WebElement> locator) {
+        return retry("waitForVisible " + locator, () ->
+                wait.until(ExpectedConditions.visibilityOf(locator.get(0))));
+    }
+
     /** Waits until the element is clickable and returns it. */
     public WebElement waitForClickable(By locator) {
         return retry("waitForClickable " + locator, () ->
@@ -148,6 +160,16 @@ public class Utils {
     public boolean waitForText(By locator, String text) {
         return retry("waitForText '" + text + "' in " + locator, () ->
                 wait.until(ExpectedConditions.textToBePresentInElementLocated(locator, text)));
+    }
+
+    /** Returns {@code true} if the current URL contains {@code fragment} within the wait timeout. */
+    public boolean waitForUrlContains(String fragment) {
+        try {
+            return wait.until(ExpectedConditions.urlContains(fragment));
+        } catch (RuntimeException e) {
+            log.debug("URL did not contain '{}': {}", fragment, driver.getCurrentUrl());
+            return false;
+        }
     }
 
     // ---------------------------------------------------------------------

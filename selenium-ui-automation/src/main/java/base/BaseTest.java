@@ -5,8 +5,10 @@ import org.slf4j.LoggerFactory;
 import org.testng.ITestResult;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
+import pages.CartPage;
 import pages.HomePage;
 import pages.LoginPage;
+import pages.PaymentMethodPage;
 import utilities.ConfigReader;
 import utilities.Utils;
 
@@ -23,6 +25,7 @@ public abstract class BaseTest {
 
     private final ThreadLocal<LoginPage> loginPage = new ThreadLocal<>();
     private final ThreadLocal<HomePage> homePage = new ThreadLocal<>();
+    private final ThreadLocal<CartPage> cartPage = new ThreadLocal<>();
 
     /** Starts the browser, builds page objects, and logs in before each test. */
     @BeforeMethod
@@ -39,6 +42,7 @@ public abstract class BaseTest {
         Utils utils = new Utils(DriverFactory.getDriver());
         loginPage.set(new LoginPage(utils));
         homePage.set(new HomePage(utils));
+        cartPage.set(new CartPage(utils));
 
         loginPage.get().loginToClientDashBoard(
                 config.getRequired("username"),
@@ -55,6 +59,15 @@ public abstract class BaseTest {
         return homePage.get();
     }
 
+    /** The cart page for the current test thread. */
+    protected CartPage cartPage() {
+        return cartPage.get();
+    }
+
+    protected PaymentMethodPage paymentMethodPage() {
+        return new PaymentMethodPage(new Utils(DriverFactory.getDriver()));
+    }
+
     /** Logs the outcome and quits the browser after each test. */
     @AfterMethod(alwaysRun = true)
     public void tearDown(ITestResult result) {
@@ -66,5 +79,6 @@ public abstract class BaseTest {
         DriverFactory.quitDriver();
         loginPage.remove();
         homePage.remove();
+        cartPage.remove();
     }
 }

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "qase": {
+      "type": "local",
+      "command": "npx",
+      "args": ["-y", "@qase/mcp-server"],
+      "env": {
+        "QASE_API_TOKEN": "6d23c9e946e9e19260751ace65de6c8c56d195cc15118f81f291ae25175da5f5"
+      },
+      "tools": ["*"]
+    } 
+  }
+}

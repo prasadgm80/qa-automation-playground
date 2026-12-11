@@ -1,6 +1,7 @@
 package dashBoardTests;
 
 import base.BaseTest;
+import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 import utilities.ExcelReader;
@@ -24,5 +25,18 @@ public class PurchaseTests extends BaseTest {
     @Test(dataProvider = "excelData")
     public void test1(String productName) {
         homePage().addProductToCart(productName);
+    }
+
+    /** Adds the product, verifies it is in the cart, and proceeds to checkout. */
+    @Test(dataProvider = "excelData")
+    public void completeOrder(String productName, String countryName) {
+        homePage().addProductToCart(productName);
+        cartPage().navigateToCart();
+        Assert.assertTrue(cartPage().isProductInCart(productName), productName + " should be listed in the cart");
+
+        cartPage().checkout();
+        Assert.assertTrue(cartPage().isOrderPageOpened(), "Checkout should open the order page");
+
+        paymentMethodPage().selectCountry(countryName);
     }
 }
