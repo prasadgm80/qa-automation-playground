@@ -24,6 +24,8 @@ jobs:
       TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
       HEADLESS: "true"
       BROWSER: ${{ matrix.browser }}
+      QASE_API_TOKEN: ${{ secrets.QASE_API_TOKEN }}
+      QASE_PROJECT: QAP
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -49,9 +51,26 @@ jobs:
             echo "::warning::TEST_USERNAME/TEST_PASSWORD are empty in this run. Confirm they are saved as Actions *repository* secrets (not Environment/Dependabot secrets or Variables)."
           fi
 
+      - name: Create Qase test run
+        id: qase_run
+        if: ${{ env.QASE_API_TOKEN != '' && env.TEST_USERNAME != '' && env.TEST_PASSWORD != '' }}
+        run: |
+          go install github.com/qase-tms/qasectl@latest
+          "$(go env GOPATH)/bin/qasectl" testops run create --project "$QASE_PROJECT" --token "$QASE_API_TOKEN" \
+            --title "Selenium ${{ matrix.browser }} - ${{ github.workflow }} #${{ github.run_number }}" --output qase.env
+          echo "QASE_RUN_ID=$(grep QASE_TESTOPS_RUN_ID qase.env | cut -d= -f2)" >> "$GITHUB_ENV"
+
       - name: Run Selenium tests
         if: ${{ env.TEST_USERNAME != '' && env.TEST_PASSWORD != '' }}
         run: mvn --batch-mode --no-transfer-progress -pl selenium-ui-automation -am test
+
+      - name: Sync results to Qase
+        if: ${{ always() && env.QASE_RUN_ID != '' }}
+        run: |
+          Q="$(go env GOPATH)/bin/qasectl"
+          "$Q" testops result upload --project "$QASE_PROJECT" --token "$QASE_API_TOKEN" --id "$QASE_RUN_ID" \
+            --format allure --path selenium-ui-automation/target/allure-results --batch
+          "$Q" testops run complete --project "$QASE_PROJECT" --token "$QASE_API_TOKEN" --id "$QASE_RUN_ID"
 
       - name: Skip browser tests when credentials are not configured
         if: ${{ env.TEST_USERNAME == '' || env.TEST_PASSWORD == '' }}

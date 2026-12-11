@@ -18,6 +18,7 @@ Multi-project QA monorepo. Each project lives in its own folder; detect the proj
 - Test data: credentials via config, scenario data via Cucumber `Examples`/fixtures, dynamic dates via a date util.
 - One CI workflow per project in `.github/workflows` with path filters. Design for 400+ tests (parallel/sharded).
 - Build and report output (`target/`, `allure-results/`, `playwright-report/`, `test-results/`, `node_modules/`) is git-ignored.
+- Qase sync: Selenium tests that automate a Qase case carry `@TmsLink("QAP-<id>")`. Weekly/manual workflows create a Qase run, upload Allure results with `qasectl`, and complete it (needs repo secret `QASE_API_TOKEN`).
 
 ## Agents (`.github/agents/`) and matching skills (`.github/skills/`)
 `test-author`, `manual-testing-agent`, `test-case-designer`, `run-automated-tests`, `failure-analysis`, `flaky-test-doctor`, `test-reviewer`, `test-data-agent`, `framework-scaffolder`, `ci-workflow-engineer`, `repo-hygiene`.

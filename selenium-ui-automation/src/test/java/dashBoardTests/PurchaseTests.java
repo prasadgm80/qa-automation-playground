@@ -1,6 +1,7 @@
 package dashBoardTests;
 
 import base.BaseTest;
+import io.qameta.allure.TmsLink;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
@@ -22,12 +23,14 @@ public class PurchaseTests extends BaseTest {
     }
 
     /** Adds the given product to the cart. */
+    @TmsLink("QAP-2")
     @Test(dataProvider = "excelData")
     public void test1(String productName) {
         homePage().addProductToCart(productName);
     }
 
     /** Adds the product, verifies it is in the cart, and proceeds to checkout. */
+    @TmsLink("QAP-1")
     @Test(dataProvider = "excelData")
     public void completeOrder(String productName, String countryName) {
         homePage().addProductToCart(productName);
