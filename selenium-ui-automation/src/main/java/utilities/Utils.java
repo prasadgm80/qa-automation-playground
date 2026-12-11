@@ -94,6 +94,12 @@ public class Utils {
                 wait.until(ExpectedConditions.visibilityOfElementLocated(locator)).getText());
     }
 
+    /** Returns the visible text of the element. */
+    public String getText(WebElement locator) {
+        return retry("getText from " + locator, () ->
+                wait.until(ExpectedConditions.visibilityOf(locator)).getText());
+    }
+
     /** Returns the value of the given attribute on the element. */
     public String getAttribute(By locator, String attribute) {
         return retry("getAttribute '" + attribute + "' from " + locator, () ->
@@ -130,6 +136,12 @@ public class Utils {
     public WebElement waitForVisible(By locator) {
         return retry("waitForVisible " + locator, () ->
                 wait.until(ExpectedConditions.visibilityOfElementLocated(locator)));
+    }
+
+    /** Waits until the element is visible and returns it. */
+    public WebElement waitForVisible(List<WebElement> locator) {
+        return retry("waitForVisible " + locator, () ->
+                wait.until(ExpectedConditions.visibilityOf(locator.get(0))));
     }
 
     /** Waits until the element is clickable and returns it. */

@@ -20,6 +20,6 @@ Multi-project QA monorepo. Each project lives in its own folder; detect the proj
 - Build and report output (`target/`, `allure-results/`, `playwright-report/`, `test-results/`, `node_modules/`) is git-ignored.
 
 ## Agents (`.github/agents/`) and matching skills (`.github/skills/`)
-`test-author`, `manual-testing-agent`, `run-automated-tests`, `failure-analysis`, `flaky-test-doctor`, `test-reviewer`, `test-data-agent`, `framework-scaffolder`, `ci-workflow-engineer`, `repo-hygiene`.
+`test-author`, `manual-testing-agent`, `test-case-designer`, `run-automated-tests`, `failure-analysis`, `flaky-test-doctor`, `test-reviewer`, `test-data-agent`, `framework-scaffolder`, `ci-workflow-engineer`, `repo-hygiene`.
 
-Jira test cases are read with the Atlassian MCP server; UI is explored/executed with the Playwright MCP server. If an MCP server is unavailable, say so and ask the user instead of guessing.
+Jira test cases are read with the Atlassian MCP server; Qase test cases (project `QAP`, keys like `QAP-1`) are read with the Qase MCP server (`qase_get` entity `case`, `qase_list`, `qql_search`; config in `.mcp.json`, needs `QASE_API_TOKEN` env var). Use whichever tool the key/URL points to (`app.qase.io` = Qase). UI is explored/executed with the Playwright MCP server. If an MCP server is unavailable, say so and ask the user instead of guessing.

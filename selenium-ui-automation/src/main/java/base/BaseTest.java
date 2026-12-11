@@ -8,6 +8,7 @@ import org.testng.annotations.BeforeMethod;
 import pages.CartPage;
 import pages.HomePage;
 import pages.LoginPage;
+import pages.PaymentMethodPage;
 import utilities.ConfigReader;
 import utilities.Utils;
 
@@ -61,6 +62,10 @@ public abstract class BaseTest {
     /** The cart page for the current test thread. */
     protected CartPage cartPage() {
         return cartPage.get();
+    }
+
+    protected PaymentMethodPage paymentMethodPage() {
+        return new PaymentMethodPage(new Utils(DriverFactory.getDriver()));
     }
 
     /** Logs the outcome and quits the browser after each test. */

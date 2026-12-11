@@ -29,14 +29,14 @@ public class PurchaseTests extends BaseTest {
 
     /** Adds the product, verifies it is in the cart, and proceeds to checkout. */
     @Test(dataProvider = "excelData")
-    public void completeOrder(String productName) {
+    public void completeOrder(String productName, String countryName) {
         homePage().addProductToCart(productName);
         cartPage().navigateToCart();
-        Assert.assertTrue(cartPage().isProductInCart(productName),
-                productName + " should be listed in the cart");
+        Assert.assertTrue(cartPage().isProductInCart(productName), productName + " should be listed in the cart");
 
         cartPage().checkout();
-        Assert.assertTrue(cartPage().isOrderPageOpened(),
-                "Checkout should open the order page");
+        Assert.assertTrue(cartPage().isOrderPageOpened(), "Checkout should open the order page");
+
+        paymentMethodPage().selectCountry(countryName);
     }
 }
