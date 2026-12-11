@@ -1,8 +1,8 @@
 browser=chrome
 url=https://rahulshettyacademy.com/client/
 headless=false
-username=prasadgm80@gmail.com
-password=prasadgm80
+username=
+password=
 
 # Seconds to wait for an element before failing (explicit wait timeout).
 explicit.wait.seconds=10
