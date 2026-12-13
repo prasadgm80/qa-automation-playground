@@ -58,8 +58,8 @@ On failures the report includes a screenshot. A plain-text run log is also writt
 Three workflows live under `.github/workflows/`:
 
 - **`selenium-ui-automation.yml`** – runs on pushes to `main` and on pull requests that touch the module. It only compiles the code (`Compile` job); no tests run.
-- **`selenium-ui-automation_ManualJob.yml`** – triggered manually (`workflow_dispatch`) with a **browser** dropdown (chrome by default, or firefox).
-- **`selenium-ui-automation_WeeklyJob.yml`** – runs on a weekly schedule (Sundays, 06:00 UTC / 11:30 IST) and can also be triggered manually.
+- **`selenium-ui-automation_ManualJob.yml`** – triggered manually (`workflow_dispatch`) with a **browser** dropdown (chrome by default, or firefox) and an optional **groups** input. Enter comma-separated TestNG group names, for example `dashboardLoadsAfterLogin,completeOrder`; leave it blank to run all tests.
+- **`selenium-ui-automation_WeeklyJob.yml`** – runs the `RegressionTests` group on Chrome and Firefox every Sunday at 06:00 UTC / 11:30 IST, and can also be triggered manually with the same group.
 
 All workflows cancel superseded runs, time out after 30 minutes, and run tests only when the `TEST_USERNAME` and `TEST_PASSWORD` secrets are present (otherwise the test step is skipped with a helpful message). Chrome and Firefox are pre-installed on the runner and Selenium Manager resolves the matching drivers automatically, so no driver download step is needed.
 

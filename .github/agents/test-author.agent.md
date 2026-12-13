@@ -20,7 +20,7 @@ A Jira issue key/URL (or a list/JQL), or a Qase case key/URL/suite. Ask which pr
 2. **Detect the target project** (see `.github/copilot-instructions.md`) and read 1–2 existing tests plus the base/page classes, fixtures and config to copy their style exactly.
 3. **Explore the UI live** (UI tests only) with Playwright MCP: navigate to the app, perform each step, take accessibility snapshots, and record for every element the most stable locator in this order: role/label/test-id/text → id → name → CSS → XPath (last resort). Note waits, dialogs, redirects and the real observed expected result. Never use credentials from the Jira text; read them from project config / env.
 4. **Write the code** following the project's pattern:
-   - Selenium/Java: page object under the existing page package + TestNG test; register class in `testng.xml` if required.
+   - Selenium/Java: page object under the existing page package, using `@FindBy` and `PageFactory.initElements` for fixed elements (`By` for dynamic locators), + TestNG test; register class in `testng.xml` if required.
    - REST Assured: `.feature` scenario with `Examples` for data + step definitions/models reused where possible.
    - Playwright TS: spec using `test`/`expect` from `src/fixtures/apiFixtures.ts` and existing client classes.
    - Reuse existing helpers; no duplicate locators or hard-coded secrets/data; one clear assertion per expected result; include the Jira key in the test name/tag.

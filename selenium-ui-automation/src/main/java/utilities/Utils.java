@@ -3,6 +3,8 @@ package utilities;
 import org.openqa.selenium.Alert;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.StaleElementReferenceException;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.interactions.Actions;
@@ -13,6 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -116,6 +119,16 @@ public class Utils {
         }
     }
 
+    /** Returns {@code true} if the element becomes visible within the wait timeout. */
+    public boolean isDisplayed(WebElement element) {
+        try {
+            return wait.until(ExpectedConditions.visibilityOf(element)).isDisplayed();
+        } catch (TimeoutException e) {
+            log.debug("Element not displayed: {}", element);
+            return false;
+        }
+    }
+
     /** Returns {@code true} if the element is enabled. */
     public boolean isEnabled(By locator) {
         return retry("isEnabled " + locator, () ->
@@ -136,6 +149,22 @@ public class Utils {
     public WebElement waitForVisible(By locator) {
         return retry("waitForVisible " + locator, () ->
                 wait.until(ExpectedConditions.visibilityOfElementLocated(locator)));
+    }
+
+    /** Waits until the first matching element is visible. */
+    public WebElement waitForFirstVisible(List<WebElement> elements) {
+        return retry("waitForFirstVisible", () -> wait.until(driver -> {
+            try {
+                List<WebElement> matches = new ArrayList<>(elements);
+                if (matches.isEmpty()) {
+                    return null;
+                }
+                WebElement first = matches.get(0);
+                return first.isDisplayed() ? first : null;
+            } catch (StaleElementReferenceException e) {
+                return null;
+            }
+        }));
     }
 
     /** Waits until the element is visible and returns it. */

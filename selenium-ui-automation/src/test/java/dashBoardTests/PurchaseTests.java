@@ -2,14 +2,15 @@ package dashBoardTests;
 
 import base.BaseTest;
 import io.qameta.allure.TmsLink;
-import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
+import utilities.Assertions;
 import utilities.ExcelReader;
 
 import java.lang.reflect.Method;
 
 /** Excel-driven purchase tests for the client dashboard. */
+@Test(groups = "RegressionTests")
 public class PurchaseTests extends BaseTest {
     private static final String TEST_DATA_RESOURCE = "testData/testData_ClientDashBoard.xlsx";
 
@@ -24,21 +25,21 @@ public class PurchaseTests extends BaseTest {
 
     /** Adds the given product to the cart. */
     @TmsLink("QAP-2")
-    @Test(dataProvider = "excelData")
+    @Test(groups = "test1", dataProvider = "excelData", description = "Add a product to the cart")
     public void test1(String productName) {
         homePage().addProductToCart(productName);
     }
 
     /** Adds the product, verifies it is in the cart, and proceeds to checkout. */
     @TmsLink("QAP-1")
-    @Test(dataProvider = "excelData")
+    @Test(groups = "completeOrder", dataProvider = "excelData", description = "Verify a product in the cart, proceed to checkout and select a country")
     public void completeOrder(String productName, String countryName) {
         homePage().addProductToCart(productName);
         cartPage().navigateToCart();
-        Assert.assertTrue(cartPage().isProductInCart(productName), productName + " should be listed in the cart");
+        Assertions.assertProductInCart(cartPage().isProductInCart(productName), productName);
 
         cartPage().checkout();
-        Assert.assertTrue(cartPage().isOrderPageOpened(), "Checkout should open the order page");
+        Assertions.assertOrderPageOpened(cartPage().isOrderPageOpened());
 
         paymentMethodPage().selectCountry(countryName);
     }
