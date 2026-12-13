@@ -28,6 +28,22 @@ public final class Assertions {
         Assert.assertTrue(displayed, "Results count should be displayed");
     }
 
+    public static void assertOrdersPageOpened(boolean opened) {
+        Assert.assertTrue(opened, "Orders button should open the orders page");
+    }
+
+    public static void assertHomePageOpened(boolean opened) {
+        Assert.assertTrue(opened, "Home button should open the dashboard again");
+    }
+
+    public static void assertCartPageOpened(boolean opened) {
+        Assert.assertTrue(opened, "Cart button should open the cart page");
+    }
+
+    public static void assertSignedOut(boolean onLoginPage) {
+        Assert.assertTrue(onLoginPage, "Sign Out should show the login page");
+    }
+
     public static void assertProductInCart(boolean inCart, String productName) {
         Assert.assertTrue(inCart, productName + " should be listed in the cart");
     }

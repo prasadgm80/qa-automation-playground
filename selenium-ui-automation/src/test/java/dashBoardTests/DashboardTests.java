@@ -3,6 +3,7 @@ package dashBoardTests;
 import base.BaseTest;
 import io.qameta.allure.TmsLink;
 import org.testng.annotations.Test;
+import pages.DashboardPage;
 import utilities.Assertions;
 
 /** Tests for the dashboard page layout and content. */
@@ -18,5 +19,16 @@ public class DashboardTests extends BaseTest {
         Assertions.assertFilterPanelDisplayed(dashboardPage().isFilterPanelDisplayed());
         Assertions.assertProductsDisplayed(dashboardPage().getProductCount());
         Assertions.assertResultsCountDisplayed(dashboardPage().isResultsCountDisplayed());
+    }
+
+    @TmsLink("QAP-4")
+    @Test(groups = "headerNavigationWorks", description = "Verify header navigation (Home, Orders, Cart, Sign Out) works from the Dashboard")
+    public void headerNavigationWorks() {
+        DashboardPage dashboard = dashboardPage();
+        Assertions.assertOrdersPageOpened(dashboard.openOrders());
+        Assertions.assertHomePageOpened(dashboard.openHome());
+        Assertions.assertCartPageOpened(dashboard.openCart());
+        Assertions.assertHomePageOpened(dashboard.openHome());
+        Assertions.assertSignedOut(dashboard.signOut());
     }
 }
