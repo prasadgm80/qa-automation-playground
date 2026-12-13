@@ -93,17 +93,7 @@ jobs:
       - name: Summarize results
         if: ${{ always() && env.TEST_USERNAME != '' && env.TEST_PASSWORD != '' }}
         run: |
-          mkdir -p summary
-          R=selenium-ui-automation/target/surefire-reports/testng-results.xml
-          if [ -f "$R" ]; then
-            HEAD=$(head -c 600 "$R")
-            get() { echo "$HEAD" | grep -o "$1=\"[0-9]*\"" | head -1 | grep -o '[0-9]*'; }
-            echo "Browser: ${{ matrix.browser }}" > summary/summary-${{ matrix.browser }}.txt
-            echo "Total: $(get total)  Passed: $(get passed)  Failed: $(get failed)  Skipped: $(get skipped)" >> summary/summary-${{ matrix.browser }}.txt
-          else
-            echo "Browser: ${{ matrix.browser }} - no test results produced" > summary/summary-${{ matrix.browser }}.txt
-          fi
-          echo "Qase run: ${QASE_RUN_URL:-n/a}" >> summary/summary-${{ matrix.browser }}.txt
+          python3 .github/scripts/selenium_report.py summarize "${{ matrix.browser }}" selenium-ui-automation/target/surefire-reports/testng-results.xml "$QASE_RUN_URL" summary
           cat summary/summary-${{ matrix.browser }}.txt
           { echo "### Results (${{ matrix.browser }})"; echo '```'; cat summary/summary-${{ matrix.browser }}.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
@@ -144,6 +134,8 @@ jobs:
       MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
       MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
     steps:
+      - uses: actions/checkout@v4
+
       - name: Download all reports
         uses: actions/download-artifact@v4
         with:
@@ -154,18 +146,10 @@ jobs:
         run: |
           mkdir -p mail
           for d in all-reports/extent-report-*; do
-            [ -f "$d/index.html" ] && cp "$d/index.html" "mail/$(basename "$d").html.txt"
+            [ -f "$d/index.html" ] && cp "$d/index.html" "mail/$(basename "$d").html"
           done
-          {
-            echo "Workflow: ${{ github.workflow }}"
-            echo "Overall result: ${{ needs.build-and-test.result }}"
-            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-            echo
-            for f in all-reports/summary-*/*.txt; do
-              [ -f "$f" ] && { cat "$f"; echo; }
-            done
-          } > mail/body.txt
-          [ -n "$(ls mail/*.html.txt 2>/dev/null)" ] || echo "No Extent report was produced." > mail/no-report.html.txt
+          python3 .github/scripts/selenium_report.py mail all-reports mail/body.html "${{ github.workflow }}" "${{ needs.build-and-test.result }}" "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          [ -n "$(ls mail/*.html 2>/dev/null | grep -v body.html)" ] || echo "No Extent report was produced." > mail/no-report.txt
 
       - name: Send report email
         if: ${{ env.MAIL_USERNAME != '' && env.MAIL_PASSWORD != '' }}
@@ -179,5 +163,5 @@ jobs:
           from: Selenium CI <${{ secrets.MAIL_USERNAME }}>
           to: prasadgm80@gmail.com
           subject: "Selenium UI Automation (Weekly) - result: ${{ needs.build-and-test.result }}"
-          body: file://mail/body.txt
-          attachments: mail/*.html.txt
+          html_body: file://mail/body.html
+          attachments: mail/extent-report-*.html,mail/no-report.txt

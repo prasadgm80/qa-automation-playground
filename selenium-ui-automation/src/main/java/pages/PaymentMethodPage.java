@@ -16,7 +16,7 @@ public class PaymentMethodPage extends BasePage {
     @FindBy(xpath = "//input[@placeholder='Select Country']")
     private WebElement countryInput;
 
-    @FindBy(css = ".ta-item")
+    @FindBy(xpath = "//span[@class='ng-star-inserted']")
     private List<WebElement> countryItem;
 
     public PaymentMethodPage(Utils utils) {
