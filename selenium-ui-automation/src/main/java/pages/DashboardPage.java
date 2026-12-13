@@ -57,6 +57,30 @@ public class DashboardPage extends BasePage {
                 && utils.isDisplayed(signOutButton);
     }
 
+    /** Clicks Orders and returns {@code true} when the orders page opens. */
+    public boolean openOrders() {
+        utils.click(ordersButton);
+        return utils.waitForUrlContains("/dashboard/myorders");
+    }
+
+    /** Clicks Home and returns {@code true} when the dashboard opens. */
+    public boolean openHome() {
+        utils.click(homeButton);
+        return utils.waitForUrlContains("/dashboard/dash");
+    }
+
+    /** Clicks Cart and returns {@code true} when the cart page opens. */
+    public boolean openCart() {
+        utils.click(cartButton);
+        return utils.waitForUrlContains("/dashboard/cart");
+    }
+
+    /** Clicks Sign Out and returns {@code true} when the login page is shown. */
+    public boolean signOut() {
+        utils.click(signOutButton);
+        return utils.waitForUrlContains("/auth/login");
+    }
+
     /** Returns {@code true} when the search box, category and price filters are displayed. */
     public boolean isFilterPanelDisplayed() {
         return utils.isDisplayed(searchInput)
