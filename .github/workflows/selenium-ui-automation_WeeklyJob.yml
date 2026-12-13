@@ -67,7 +67,7 @@ jobs:
 
       - name: Run Selenium tests
         if: ${{ env.TEST_USERNAME != '' && env.TEST_PASSWORD != '' }}
-        run: mvn --batch-mode --no-transfer-progress -pl selenium-ui-automation -am test
+        run: mvn --batch-mode --no-transfer-progress -pl selenium-ui-automation -am -Dgroups=RegressionTests -DfailIfNoTests=true test
 
       - name: Sync results to Qase
         if: ${{ always() && env.QASE_RUN_ID != '' }}

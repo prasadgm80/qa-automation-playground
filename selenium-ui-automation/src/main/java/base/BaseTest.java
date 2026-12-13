@@ -6,6 +6,7 @@ import org.testng.ITestResult;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 import pages.CartPage;
+import pages.DashboardPage;
 import pages.HomePage;
 import pages.LoginPage;
 import pages.PaymentMethodPage;
@@ -28,7 +29,7 @@ public abstract class BaseTest {
     private final ThreadLocal<CartPage> cartPage = new ThreadLocal<>();
 
     /** Starts the browser, builds page objects, and logs in before each test. */
-    @BeforeMethod
+    @BeforeMethod(alwaysRun = true)
     public void setUp(Method method) {
         log.info("Starting test: {}", method.getName());
         ConfigReader config = ConfigReader.load();
@@ -62,6 +63,10 @@ public abstract class BaseTest {
     /** The cart page for the current test thread. */
     protected CartPage cartPage() {
         return cartPage.get();
+    }
+
+    protected DashboardPage dashboardPage() {
+        return new DashboardPage(new Utils(DriverFactory.getDriver()));
     }
 
     protected PaymentMethodPage paymentMethodPage() {

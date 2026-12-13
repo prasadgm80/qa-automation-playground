@@ -10,6 +10,10 @@ on:
           - chrome
           - firefox
         default: chrome
+      groups:
+        description: "TestNG groups to run, comma-separated (leave blank to run all tests)"
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -72,7 +76,14 @@ jobs:
 
       - name: Run Selenium tests
         if: ${{ env.TEST_USERNAME != '' && env.TEST_PASSWORD != '' }}
-        run: mvn --batch-mode --no-transfer-progress -pl selenium-ui-automation -am test
+        env:
+          TEST_GROUPS: ${{ inputs.groups }}
+        run: |
+          if [[ "$TEST_GROUPS" =~ ^[[:space:]]*$ ]]; then
+            mvn --batch-mode --no-transfer-progress -pl selenium-ui-automation -am -DfailIfNoTests=true test
+          else
+            mvn --batch-mode --no-transfer-progress -pl selenium-ui-automation -am "-Dgroups=$TEST_GROUPS" -DfailIfNoTests=true test
+          fi
 
       - name: Sync results to Qase
         if: ${{ always() && env.QASE_RUN_ID != '' }}
