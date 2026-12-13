@@ -2,6 +2,14 @@ name: Selenium UI Automation Manual Job
 
 on:
   workflow_dispatch:
+    inputs:
+      browser:
+        description: Browser to run the tests on
+        type: choice
+        options:
+          - chrome
+          - firefox
+        default: chrome
 
 permissions:
   contents: read
@@ -15,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chrome, firefox]
+        browser: ${{ fromJSON(format('["{0}"]', inputs.browser)) }}
     env:
       TEST_USERNAME: ${{ secrets.TEST_USERNAME }}
       TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
@@ -55,7 +63,12 @@ jobs:
           go install github.com/qase-tms/qasectl@latest
           "$(go env GOPATH)/bin/qasectl" testops run create --project "$QASE_PROJECT" --token "$QASE_API_TOKEN" \
             --title "Selenium ${{ matrix.browser }} - ${{ github.workflow }} #${{ github.run_number }}" --output qase.env
-          echo "QASE_RUN_ID=$(grep QASE_TESTOPS_RUN_ID qase.env | cut -d= -f2)" >> "$GITHUB_ENV"
+          RUN_ID=$(grep QASE_TESTOPS_RUN_ID qase.env | cut -d= -f2)
+          echo "QASE_RUN_ID=$RUN_ID" >> "$GITHUB_ENV"
+          URL="https://app.qase.io/run/$QASE_PROJECT/dashboard/$RUN_ID"
+          echo "QASE_RUN_URL=$URL" >> "$GITHUB_ENV"
+          echo "::notice title=Qase test run (${{ matrix.browser }})::$URL"
+          echo "### Qase test run (${{ matrix.browser }}): [$URL]($URL)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run Selenium tests
         if: ${{ env.TEST_USERNAME != '' && env.TEST_PASSWORD != '' }}
@@ -82,10 +95,22 @@ jobs:
         if: ${{ env.TEST_USERNAME == '' || env.TEST_PASSWORD == '' }}
         run: echo "Set TEST_USERNAME and TEST_PASSWORD repository secrets to enable browser tests."
 
-      # Generate the HTML report even if tests failed, so artifacts/email always include it.
-      - name: Generate Allure report
+      - name: Summarize results
         if: ${{ always() && env.TEST_USERNAME != '' && env.TEST_PASSWORD != '' }}
-        run: mvn --batch-mode --no-transfer-progress -pl selenium-ui-automation allure:report
+        run: |
+          mkdir -p summary
+          R=selenium-ui-automation/target/surefire-reports/testng-results.xml
+          if [ -f "$R" ]; then
+            HEAD=$(head -c 600 "$R")
+            get() { echo "$HEAD" | grep -o "$1=\"[0-9]*\"" | head -1 | grep -o '[0-9]*'; }
+            echo "Browser: ${{ matrix.browser }}" > summary/summary-${{ matrix.browser }}.txt
+            echo "Total: $(get total)  Passed: $(get passed)  Failed: $(get failed)  Skipped: $(get skipped)" >> summary/summary-${{ matrix.browser }}.txt
+          else
+            echo "Browser: ${{ matrix.browser }} - no test results produced" > summary/summary-${{ matrix.browser }}.txt
+          fi
+          echo "Qase run: ${QASE_RUN_URL:-n/a}" >> summary/summary-${{ matrix.browser }}.txt
+          cat summary/summary-${{ matrix.browser }}.txt
+          { echo "### Results (${{ matrix.browser }})"; echo '```'; cat summary/summary-${{ matrix.browser }}.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish test results
         if: ${{ always() && env.TEST_USERNAME != '' && env.TEST_PASSWORD != '' }}
@@ -95,30 +120,21 @@ jobs:
           check_name: Test Results (${{ matrix.browser }})
           fail_on_failure: false
 
-      - name: Upload Allure results
+      - name: Upload Extent report
         if: ${{ always() && env.TEST_USERNAME != '' && env.TEST_PASSWORD != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: allure-results-${{ matrix.browser }}
-          path: selenium-ui-automation/target/allure-results
+          name: extent-report-${{ matrix.browser }}
+          path: selenium-ui-automation/target/extent-report
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Upload Allure HTML report
+      - name: Upload summary
         if: ${{ always() && env.TEST_USERNAME != '' && env.TEST_PASSWORD != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: allure-report-${{ matrix.browser }}
-          path: selenium-ui-automation/target/site/allure-maven-plugin
-          if-no-files-found: warn
-          retention-days: 14
-
-      - name: Upload Surefire reports
-        if: ${{ always() && env.TEST_USERNAME != '' && env.TEST_PASSWORD != '' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: surefire-reports-${{ matrix.browser }}
-          path: selenium-ui-automation/target/surefire-reports
+          name: summary-${{ matrix.browser }}
+          path: summary
           if-no-files-found: warn
           retention-days: 14
 
@@ -141,22 +157,25 @@ jobs:
 
       - name: Package reports
         run: |
-          # Gmail blocks attachments that contain HTML/JS, so drop the rendered
-          # Allure report and any HTML files (e.g. page-source attachments). The
-          # full interactive report stays available as a workflow artifact. The
-          # zip keeps the plain-text Surefire results, screenshots, and raw
-          # Allure JSON results.
-          rm -rf all-reports/allure-report-* 2>/dev/null || true
-          find all-reports -type f \( -name '*.html' -o -name '*.htm' -o -name '*.js' \) -delete 2>/dev/null || true
-          if [ -d all-reports ] && [ -n "$(ls -A all-reports 2>/dev/null)" ]; then
-            zip -r reports.zip all-reports
-          else
-            echo "No reports were produced."
-            echo "NO_REPORTS=true" >> "$GITHUB_ENV"
-          fi
+          # Gmail blocks .html attachments (even inside zips), so each Extent report
+          # is attached as <name>.html.txt. Rename it back to .html to open it.
+          mkdir -p mail
+          for d in all-reports/extent-report-*; do
+            [ -f "$d/index.html" ] && cp "$d/index.html" "mail/$(basename "$d").html.txt"
+          done
+          {
+            echo "Workflow: ${{ github.workflow }}"
+            echo "Overall result: ${{ needs.build-and-test.result }}"
+            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo
+            for f in all-reports/summary-*/*.txt; do
+              [ -f "$f" ] && { cat "$f"; echo; }
+            done
+          } > mail/body.txt
+          [ -n "$(ls mail/*.html.txt 2>/dev/null)" ] || echo "No Extent report was produced." > mail/no-report.html.txt
 
       - name: Send report email
-        if: ${{ env.MAIL_USERNAME != '' && env.MAIL_PASSWORD != '' && env.NO_REPORTS != 'true' }}
+        if: ${{ env.MAIL_USERNAME != '' && env.MAIL_PASSWORD != '' }}
         uses: dawidd6/action-send-mail@v3
         with:
           server_address: smtp.gmail.com
@@ -167,13 +186,5 @@ jobs:
           from: Selenium CI <${{ secrets.MAIL_USERNAME }}>
           to: prasadgm80@gmail.com
           subject: "Selenium UI Automation (Manual) - result: ${{ needs.build-and-test.result }}"
-          body: |
-            Workflow: ${{ github.workflow }}
-            Overall result: ${{ needs.build-and-test.result }}
-            Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-
-            The attached reports.zip contains the plain-text Surefire results and
-            raw Allure results for each browser. The full interactive Allure HTML
-            report is available on the run page above under "Artifacts"
-            (allure-report-chrome / allure-report-firefox).
-          attachments: reports.zip
+          body: file://mail/body.txt
+          attachments: mail/*.html.txt

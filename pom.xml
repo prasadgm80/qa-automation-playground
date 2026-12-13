@@ -22,6 +22,7 @@
         <testng.version>7.12.0</testng.version>
         <poi.version>6.0.0</poi.version>
         <allure.version>2.35.1</allure.version>
+        <extentreports.version>5.1.2</extentreports.version>
         <slf4j.version>2.0.16</slf4j.version>
         <logback.version>1.5.12</logback.version>
         <!-- API automation framework -->
@@ -85,6 +86,11 @@
                 <groupId>io.qameta.allure</groupId>
                 <artifactId>allure-testng</artifactId>
                 <version>${allure.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.aventstack</groupId>
+                <artifactId>extentreports</artifactId>
+                <version>${extentreports.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.slf4j</groupId>

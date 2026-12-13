@@ -44,36 +44,28 @@ so no separate driver download or manager is required.
 
 ## Reports
 
-Allure TestNG results are written to `selenium-ui-automation/target/allure-results`.
-An HTML report is **generated automatically** at the end of every `mvn test` run to:
+An Extent HTML report is written at the end of every `mvn test` run to:
 
 ```
-selenium-ui-automation/target/site/allure-maven-plugin/index.html
+selenium-ui-automation/target/extent-report/index.html
 ```
 
-On failures the report automatically includes a screenshot, the page HTML source,
-and the browser console log when available. A plain-text run log is also written to
+On failures the report includes a screenshot. A plain-text run log is also written to
 `selenium-ui-automation/target/logs/automation.log`.
-
-To open an interactive report in a browser instead, run:
-
-```bash
-mvn -pl selenium-ui-automation allure:serve
-```
 
 ## Continuous integration
 
 Three workflows live under `.github/workflows/`:
 
-- **`selenium-ui-automation.yml`** – runs on pushes to `main` and on pull requests that touch the module. It builds the Maven reactor, runs the tests across a **Chrome and Firefox matrix** (headless) when credentials are configured, publishes test results as PR check annotations, and uploads Allure results and Surefire reports as artifacts.
-- **`selenium-ui-automation_ManualJob.yml`** – triggered manually (`workflow_dispatch`).
+- **`selenium-ui-automation.yml`** – runs on pushes to `main` and on pull requests that touch the module. It only compiles the code (`Compile` job); no tests run.
+- **`selenium-ui-automation_ManualJob.yml`** – triggered manually (`workflow_dispatch`) with a **browser** dropdown (chrome by default, or firefox).
 - **`selenium-ui-automation_WeeklyJob.yml`** – runs on a weekly schedule (Sundays, 06:00 UTC / 11:30 IST) and can also be triggered manually.
 
 All workflows cancel superseded runs, time out after 30 minutes, and run tests only when the `TEST_USERNAME` and `TEST_PASSWORD` secrets are present (otherwise the test step is skipped with a helpful message). Chrome and Firefox are pre-installed on the runner and Selenium Manager resolves the matching drivers automatically, so no driver download step is needed.
 
 ### Email reporting
 
-The **manual** and **weekly** workflows generate the Allure HTML report (even on failure), then an `email-report` job bundles every artifact into `reports.zip` and emails it to `prasadgm80@gmail.com`. To enable it, add two repository secrets:
+The **manual** and **weekly** workflows upload the Extent report as an artifact, then an `email-report` job emails a pass/fail summary (with the Qase run link) to `prasadgm80@gmail.com`. The Extent report is attached as `extent-report-<browser>.html.txt` because Gmail blocks `.html` files; rename it to `.html` to open it. To enable it, add two repository secrets:
 
 - `MAIL_USERNAME` – the Gmail address used to send mail.
 - `MAIL_PASSWORD` – a Gmail **App Password** (not your account password; create one under Google Account → Security → App passwords).
