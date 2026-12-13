@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 public final class DriverFactory {
@@ -38,6 +39,13 @@ public final class DriverFactory {
         switch (normalized) {
             case "chrome" -> {
                 ChromeOptions options = new ChromeOptions();
+                // Suppress Chrome's password manager / "Change your password" leak warning.
+                options.setExperimentalOption("prefs", Map.of(
+                        "credentials_enable_service", false,
+                        "profile.password_manager_enabled", false,
+                        "profile.password_manager_leak_detection", false));
+                options.addArguments("--disable-features=PasswordLeakDetection,SafetyCheck",
+                        "--disable-notifications");
                 if (headless) {
                     options.addArguments("--headless=new", "--window-size=1920,1080");
                 }

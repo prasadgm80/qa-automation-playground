@@ -17,7 +17,8 @@ Multi-project QA monorepo. Each project lives in its own folder; detect the proj
 - Playwright TS: tests import `{ test, expect }` from `src/fixtures/apiFixtures.ts` (worker-scoped `authToken`); `baseURL` has a trailing slash and service paths are relative with no leading slash.
 - Test data: credentials via config, scenario data via Cucumber `Examples`/fixtures, dynamic dates via a date util.
 - One CI workflow per project in `.github/workflows` with path filters. Design for 400+ tests (parallel/sharded).
-- Build and report output (`target/`, `allure-results/`, `playwright-report/`, `test-results/`, `node_modules/`) is git-ignored.
+- Build and report output (`target/`, `playwright-report/`, `test-results/`, `node_modules/`) is git-ignored. Selenium reports use Extent (`target/extent-report`).
+- Qase sync: Selenium tests that automate a Qase case carry `@TmsLink("QAP-<id>")`. Weekly/manual workflows create a Qase run, POST `target/qase-results.json` (written by `QaseResultListener`) to the Qase bulk API, and complete the run (needs repo secret `QASE_API_TOKEN`).
 
 ## Agents (`.github/agents/`) and matching skills (`.github/skills/`)
 `test-author`, `manual-testing-agent`, `test-case-designer`, `run-automated-tests`, `failure-analysis`, `flaky-test-doctor`, `test-reviewer`, `test-data-agent`, `framework-scaffolder`, `ci-workflow-engineer`, `repo-hygiene`.

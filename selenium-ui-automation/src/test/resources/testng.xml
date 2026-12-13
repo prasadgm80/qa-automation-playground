@@ -14,7 +14,8 @@
 -->
 <suite name="Selenium UI Automation Suite" parallel="methods" thread-count="4" data-provider-thread-count="4">
     <listeners>
-        <listener class-name="utilities.AllureListener"/>
+        <listener class-name="utilities.ExtentListener"/>
+        <listener class-name="utilities.QaseResultListener"/>
     </listeners>
     <test name="Dashboard Tests">
         <packages>

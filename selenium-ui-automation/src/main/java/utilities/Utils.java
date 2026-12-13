@@ -139,9 +139,9 @@ public class Utils {
     }
 
     /** Waits until the element is visible and returns it. */
-    public WebElement waitForVisible(List<WebElement> locator) {
+    public List<WebElement> waitForVisible(List<WebElement> locator) {
         return retry("waitForVisible " + locator, () ->
-                wait.until(ExpectedConditions.visibilityOf(locator.get(0))));
+                wait.until(ExpectedConditions.visibilityOfAllElements(locator)));
     }
 
     /** Waits until the element is clickable and returns it. */
