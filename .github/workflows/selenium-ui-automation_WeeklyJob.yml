@@ -67,10 +67,19 @@ jobs:
       - name: Sync results to Qase
         if: ${{ always() && env.QASE_RUN_ID != '' }}
         run: |
-          Q="$(go env GOPATH)/bin/qasectl"
-          "$Q" testops result upload --project "$QASE_PROJECT" --token "$QASE_API_TOKEN" --id "$QASE_RUN_ID" \
-            --format allure --path selenium-ui-automation/target/allure-results --batch
-          "$Q" testops run complete --project "$QASE_PROJECT" --token "$QASE_API_TOKEN" --id "$QASE_RUN_ID"
+          F=selenium-ui-automation/target/qase-results.json
+          if [ -s "$F" ] && [ "$(jq '.results | length' "$F")" -gt 0 ]; then
+            curl -sS --fail-with-body -X POST "https://api.qase.io/v1/result/$QASE_PROJECT/$QASE_RUN_ID/bulk" \
+              -H "Token: $QASE_API_TOKEN" -H "Content-Type: application/json" --data @"$F"
+          else
+            echo "::warning::No Qase results file or no @TmsLink tests ran."
+          fi
+
+      - name: Complete Qase run
+        if: ${{ always() && env.QASE_RUN_ID != '' }}
+        run: |
+          curl -sS --fail-with-body -X POST "https://api.qase.io/v1/run/$QASE_PROJECT/$QASE_RUN_ID/complete" \
+            -H "Token: $QASE_API_TOKEN"
 
       - name: Skip browser tests when credentials are not configured
         if: ${{ env.TEST_USERNAME == '' || env.TEST_PASSWORD == '' }}
