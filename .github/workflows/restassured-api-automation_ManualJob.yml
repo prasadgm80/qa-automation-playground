@@ -94,7 +94,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: cucumber-html-report
-          path: restassured-api-automation/target/cucumber-html-reports
+          path: |
+            restassured-api-automation/target/cucumber-reports/cucumber.html
+            restassured-api-automation/target/cucumber-html-reports
           if-no-files-found: warn
           retention-days: 14
 
@@ -121,8 +123,10 @@ jobs:
           # Gmail blocks .html attachments, so the report is attached as .html.txt.
           # Rename it back to .html to open it.
           mkdir -p mail
-          if [ -f report/overview-features.html ]; then
-            cp report/overview-features.html mail/cucumber-report.html.txt
+          # cucumber.html is a single self-contained file, so it opens correctly on its own.
+          REPORT=$(find report -name cucumber.html | head -n 1)
+          if [ -n "$REPORT" ]; then
+            cp "$REPORT" mail/cucumber-report.html.txt
           else
             echo "No Cucumber report was produced." > mail/no-report.txt
           fi
