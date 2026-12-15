@@ -10,13 +10,9 @@ on:
     paths:
       - 'restassured-api-automation/**'
       - '.github/workflows/restassured-api-automation.yml'
-  workflow_dispatch:
 
-# Least-privilege token: read code, write check runs, annotate PRs with test results.
 permissions:
   contents: read
-  checks: write
-  pull-requests: write
 
 # Cancel older runs for the same branch/PR when a new commit is pushed.
 concurrency:
